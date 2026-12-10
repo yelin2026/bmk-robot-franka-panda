@@ -1,0 +1,38 @@
+# Panda floor pedestal, PLC: move the Rubik's cube on S19
+# Franka Panda plugin (robots/franka_panda, docs/PANDA.md), robot.preset panda_floor. TEMPLATE: our store sandbox scene
+# and objects (as robots/galaxea_r1pro/projects/galax_grs1_gripper.yaml); for your scene replace scene / assets /
+# surfaces (src, dst from your s2 scene_meta) / out; keep `robot: {preset: panda_floor}`.
+name: panda_floor_plc
+out: "{assets_root}/bmkgen_out/20261210_panda/panda_floor_plc"
+path_map:
+  - ["{assets_root}", /geniesim_assets]
+  - ["{genie_sim}", /workspace]
+scene:
+  usd: "{assets_root}/background/sandbox/store/return_juice_tbl/background.usda"
+  genie_scene_dir: background/sandbox/store/return_juice_tbl
+  genie_scene_usd: background/sandbox/store/return_juice_tbl/background.usda
+  enable_collisions: true
+  freeze_props: true
+  sim_support: false
+  provided: {scene_meta: "{assets_root}/bmkgen_out/mk_a2_tbl_g2m/artifacts/s2_scene/scene_meta.json"}
+assets:
+  - {id: cube, path: "{assets_root}/objects/benchmark/rubik_cube/benchmark_rubik_cube_001/Aligned.usda",
+     provided: {annotation: {category: toy, name_zh: 魔方, aliases: [rubik's cube, cube]}}}   # 5.7 cm: the Franka Hand opens 8 cm (an apple, 8.2 cm, does not fit)
+  - {id: cola, path: "{assets_root}/objects/benchmark/beverage_bottle/benchmark_beverage_bottle_001/Aligned.usda"}
+robot: {preset: panda_floor}
+tasks:
+  templates: []
+  require_mobile_share: 0.0
+  capability:
+    - {id: plc_move_cube, template: place_move, src: S19, bind: {obj: cube},
+       name_zh: "PLC 把魔方放到标记位置", zh: ["把魔方拿起来，放到台面上标记的位置"], en: ["Pick up the Rubik's cube and put it down on the marked spot of the table."]}
+layout: {per_task: 20, min_layouts: 5, n_try: 3000}
+physics: {workers: 1, host: gpu4}          # s1b (Isaac) on the 4-GPU devbox (sites/*.yaml hosts); local: drop host
+accept: {oracle: {port_base: 24720}}
+llm: {enabled: true, backend: gemini, model: gemini-4-argon, fallback_models: [gemini-4-hydrogen], effort: high}
+isaac:
+  cmd: tools/run_in_isaac.sh
+external:
+  bmk_repo: "{bmk_repo}"
+  bmk_mirror: "{bmk_mirror}"
+  genie_sim: "{genie_sim}"

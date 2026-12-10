@@ -1,0 +1,35 @@
+# EXAMPLE site config (create_bmk bmkgen/sitecfg.py) for running Franka Panda BMKs with remote hosts. Every host name, path
+# and project id below is a placeholder showing the shape of our setup (a GPU workstation + GPU devboxes sharing one
+# network filesystem); replace them with yours. Copy to ~/.config/bmkgen/site.yaml or point BMKGEN_SITE at it.
+name: my_site
+paths:
+  assets_root: "{home}/genie_sim_assets"            # holds robot/franka_panda/ (README: tools/build_panda_urdf.py + build_panda_usd.py)
+  genie_sim: "{repo}/evaluate_sim_bmk/genie_sim_maxinsights"
+  bmk_repo: "{repo}/evaluate_sim_bmk"
+  bmk_mirror: "{genie_sim}/output/evaluate_sim_bmk"
+llm:
+  backend: gemini                                   # gemini | claude_code | api | off
+  gcp:
+    credentials: ~/.config/gcloud/application_default_credentials.json
+    project: my-vertex-project                      # EXAMPLE: your Vertex AI project id
+hosts:
+  simhost-a:                                        # EXAMPLE: an ssh alias of a GPU host (ours: an 8-GPU devbox)
+    ssh: simhost-a
+    kind: hostenv                                   # Isaac Sim image rootfs on the host (bin/geniesim-host-env.sh)
+    sim_root: /mnt/shared/sim                       # EXAMPLE: shared filesystem mount (ours: a cloud NAS)
+    bmkgen_python: "{sim_root}/venvs/bmkgen/bin/python"
+    isaac_python: "{sim_root}/bin/geniesim-host-env.sh python3"
+    host_env: "{sim_root}/bin/geniesim-host-env.sh"
+    tmp_root: "{sim_root}/tmp"
+    genie_versions: "{sim_root}/genie_sim_versions"
+    path_map: [["{assets_root}", "{sim_root}/genie_sim_assets"], ["{genie_sim}", "{sim_root}/codes/genie_sim"]]
+    isaac_path_map: [["{assets_root}", /geniesim_assets]]
+    gpus: [0, 1, 2, 3]
+    max_slots_per_gpu: 2
+    s5_workers: 32
+# tools/panda_accept.py (episodes on the sim hosts) reads environment variables, not this file:
+#   SIM=/mnt/shared/sim                         sim root on the hosts
+#   MAP_FROM={assets_root here}  MAP_TO=$SIM/genie_sim_assets
+#   EVAL_CODE=$SIM/codes/evaluate_sim_bmk       evaluate_sim_bmk checkout with tools/panda/run_episode.py (branch panda-runner)
+#   BMKGEN_CODE=$SIM/codes/create_bmk           create_bmk copy on the hosts, with robots/franka_panda inside
+#   PANDA_CLI_HOST=simhost-a                      a host whose env has jsonschema (bmk cli)
